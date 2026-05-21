@@ -261,17 +261,25 @@ textarea:focus {
 }
 
 .questionnaire label,
+.profile-panel label,
 .field-group {
   display: grid;
   gap: 7px;
 }
 
 .questionnaire label > span,
+.profile-panel label > span,
 .field-group > span,
 .scale-input span {
   color: #596963;
   font-size: 13px;
   font-weight: 760;
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .chip-grid {
@@ -528,6 +536,7 @@ textarea:focus {
 .comparison-snapshot,
 .comparison-table-card,
 .comparison-insights,
+.analysis-card,
 .score-card,
 .stat-card,
 .metric-card,
@@ -748,6 +757,160 @@ textarea:focus {
   gap: 12px;
 }
 
+.insight-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.analysis-card {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+}
+
+.check-list,
+.issue-list,
+.action-steps {
+  display: grid;
+  gap: 10px;
+}
+
+.check-item,
+.issue-item,
+.action-step,
+.symptom-card,
+.landmark-diagnostic {
+  border: 1px solid #dce6e3;
+  border-radius: 8px;
+  background: #f9fbfa;
+  padding: 12px;
+}
+
+.check-item.good,
+.issue-item.good,
+.action-step.good,
+.symptom-card.good,
+.landmark-diagnostic.good {
+  border-color: #7bb99f;
+  background: #f4fbf7;
+}
+
+.check-item.warn,
+.issue-item.warn,
+.action-step.warn,
+.symptom-card.warn,
+.landmark-diagnostic.warn {
+  border-color: #e3a92d;
+  background: #fff9ea;
+}
+
+.check-item.bad,
+.issue-item.bad,
+.action-step.bad,
+.symptom-card.bad,
+.landmark-diagnostic.bad {
+  border-color: #c63b2f;
+  background: #fff3f1;
+}
+
+.check-item > div,
+.landmark-diagnostic > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.check-item span,
+.landmark-diagnostic span,
+.symptom-card span {
+  color: #596963;
+  font-size: 12px;
+  font-weight: 820;
+}
+
+.check-item p,
+.issue-item p,
+.action-step p,
+.symptom-card p,
+.landmark-diagnostic p {
+  margin: 7px 0 0;
+  color: #596963;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.issue-item,
+.action-step {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.issue-item > span,
+.action-step > span {
+  display: inline-grid;
+  min-height: 30px;
+  place-items: center;
+  align-self: start;
+  border-radius: 999px;
+  background: #eef5f2;
+  color: #355248;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 820;
+}
+
+.symptom-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.symptom-card {
+  display: grid;
+  gap: 6px;
+}
+
+.recommendation-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.evidence-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.evidence-tags span {
+  border-radius: 999px;
+  background: #eef5f2;
+  color: #355248;
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 820;
+  white-space: nowrap;
+}
+
+.evidence-tags span.good {
+  background: #e8f5ef;
+  color: #176b55;
+}
+
+.evidence-tags span.warn {
+  background: #fff3cf;
+  color: #684d0f;
+}
+
+.evidence-tags span.bad {
+  background: #ffe4df;
+  color: #9d2f24;
+}
+
 .quality-banner {
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr);
@@ -924,6 +1087,12 @@ textarea:focus {
   color: #ffffff;
 }
 
+.landmark-diagnostics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
 .scale-input {
   display: grid;
   gap: 6px;
@@ -941,6 +1110,102 @@ textarea:focus {
 
 .secondary-button:hover {
   background: #f4f8f6;
+}
+
+.ghost-button {
+  min-height: 36px;
+  border: 1px solid #d8e2df;
+  background: transparent;
+  color: #52645d;
+  font-size: 13px;
+}
+
+.ghost-button:hover {
+  background: #f4f8f6;
+}
+
+.muted-note {
+  margin: 0;
+  color: #596963;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.history-summary {
+  display: grid;
+  gap: 4px;
+  border: 1px solid #dce6e3;
+  border-radius: 8px;
+  background: #f9fbfa;
+  padding: 12px;
+}
+
+.history-summary.good {
+  border-color: #7bb99f;
+  background: #f4fbf7;
+}
+
+.history-summary.warn {
+  border-color: #e3a92d;
+  background: #fff9ea;
+}
+
+.history-summary.bad {
+  border-color: #c63b2f;
+  background: #fff3f1;
+}
+
+.history-summary span {
+  color: #596963;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.history-list {
+  display: grid;
+  gap: 8px;
+}
+
+.history-list article {
+  display: grid;
+  gap: 7px;
+  border: 1px solid #dce6e3;
+  border-radius: 8px;
+  background: #f9fbfa;
+  padding: 11px;
+}
+
+.history-list article > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.history-list span,
+.history-list p {
+  color: #596963;
+  font-size: 12px;
+}
+
+.history-list p {
+  overflow: hidden;
+  margin: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.history-stats span {
+  border-radius: 999px;
+  background: #eef5f2;
+  padding: 5px 8px;
+  color: #355248;
+  font-weight: 760;
 }
 
 .marker-layout {
@@ -1132,6 +1397,50 @@ textarea:focus {
   line-height: 1.6;
 }
 
+.expert-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.expert-content {
+  display: grid;
+  gap: 12px;
+}
+
+.expert-table {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.expert-table div {
+  display: grid;
+  gap: 5px;
+  border: 1px solid #dce6e3;
+  border-radius: 8px;
+  background: #f9fbfa;
+  padding: 11px;
+}
+
+.expert-table span {
+  color: #596963;
+  font-size: 12px;
+  font-weight: 820;
+}
+
+.expert-table strong {
+  overflow-wrap: anywhere;
+}
+
+.expert-content textarea {
+  min-height: 280px;
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 .success-message {
   margin: 0;
   border: 1px solid #b9dccd;
@@ -1177,7 +1486,11 @@ textarea:focus {
 
   .quality-grid,
   .metrics-grid,
-  .snapshot-stats {
+  .snapshot-stats,
+  .insight-grid,
+  .symptom-grid,
+  .landmark-diagnostics,
+  .expert-table {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -1203,7 +1516,11 @@ textarea:focus {
   }
 
   .comparison-hero,
-  .comparison-pair {
+  .comparison-pair,
+  .insight-grid,
+  .symptom-grid,
+  .landmark-diagnostics,
+  .expert-table {
     grid-template-columns: 1fr;
   }
 
@@ -1224,6 +1541,15 @@ textarea:focus {
   .recommendations.compact,
   .empty-grid {
     grid-template-columns: 1fr;
+  }
+
+  .recommendation-title,
+  .expert-card-top {
+    display: grid;
+  }
+
+  .evidence-tags {
+    justify-content: flex-start;
   }
 }
 
@@ -1261,7 +1587,10 @@ textarea:focus {
 
   .quality-grid,
   .metrics-grid,
-  .snapshot-stats {
+  .snapshot-stats,
+  .profile-grid,
+  .issue-item,
+  .action-step {
     grid-template-columns: 1fr;
   }
 

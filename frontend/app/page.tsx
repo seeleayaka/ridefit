@@ -149,6 +149,74 @@ type ComparisonResult = {
   after: AnalysisResponse;
 };
 
+type RiderProfile = {
+  name: string;
+  height_cm: string;
+  inseam_cm: string;
+  weight_kg: string;
+  bike_model: string;
+  saddle_height_cm: string;
+  stem_length_mm: string;
+  crank_length_mm: string;
+  notes: string;
+};
+
+type AnalysisHistoryEntry = {
+  id: string;
+  created_at: string;
+  filename: string;
+  label: string;
+  score: number;
+  quality_level: AnalysisResponse["quality_level"];
+  quality_label: string;
+  frames_analyzed: number;
+  valid_frame_ratio: number | null;
+  context: RiderContext;
+  metrics: AngleMetric[];
+};
+
+type Tone = "good" | "warn" | "bad" | "neutral";
+
+type QualityCheckItem = {
+  label: string;
+  status: string;
+  detail: string;
+  tone: Tone;
+};
+
+type PostureIssue = {
+  title: string;
+  grade: string;
+  detail: string;
+  tone: Tone;
+};
+
+type SymptomInsight = {
+  symptom: string;
+  possibleCause: string;
+  evidence: string;
+  tone: Tone;
+};
+
+type ActionStep = {
+  title: string;
+  detail: string;
+  tone: Tone;
+};
+
+type EvidenceTag = {
+  label: string;
+  tone: Tone;
+};
+
+type LandmarkDiagnostic = {
+  key: BikeLandmarkKey;
+  label: string;
+  status: string;
+  detail: string;
+  tone: Tone;
+};
+
 type BikeLandmarkKey =
   | "bottom_bracket"
   | "saddle_top"
@@ -166,6 +234,9 @@ type Point = {
 type LandmarkMap = Partial<Record<BikeLandmarkKey, Point>>;
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000";
+const RIDER_PROFILE_STORAGE_KEY = "ridefit.riderProfile.v1";
+const ANALYSIS_HISTORY_STORAGE_KEY = "ridefit.analysisHistory.v1";
+const MAX_HISTORY_ENTRIES = 18;
 
 const DISCOMFORT_OPTIONS = [
   "前膝不适",
@@ -183,6 +254,18 @@ const DEFAULT_CONTEXT: RiderContext = {
   ride_frequency: "每周 2-3 次，每次 1-2 小时",
   discomfort: ["腰背不适"],
   recent_changes: "",
+  notes: "",
+};
+
+const DEFAULT_PROFILE: RiderProfile = {
+  name: "",
+  height_cm: "",
+  inseam_cm: "",
+  weight_kg: "",
+  bike_model: "",
+  saddle_height_cm: "",
+  stem_length_mm: "",
+  crank_length_mm: "",
   notes: "",
 };
 
@@ -234,6 +317,10 @@ export default function Home() {
   const [context, setContext] = useState<RiderContext>(DEFAULT_CONTEXT);
   const [result, setResult] = useState<AnalysisResponse | null>(null);
   const [comparison, setComparison] = useState<ComparisonResult | null>(null);
+  const [profile, setProfile] = useState<RiderProfile>(DEFAULT_PROFILE);
+  const [history, setHistory] = useState<AnalysisHistoryEntry[]>([]);
+  const [profileSaveState, setProfileSaveState] = useState("");
+  const [expertMode, setExpertMode] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isComparing, setIsComparing] = useState(false);
   const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline">("checking");
@@ -268,10 +355,16 @@ export default function Home() {
     bootstrap();
   }, []);
 
+  useEffect(() => {
+    setProfile(readStoredProfile());
+    setHistory(readStoredHistory());
+  }, []);
+
   const selectedSampleMeta = useMemo(
     () => samples.find((item) => item.filename === selectedSample),
     [samples, selectedSample],
   );
+  const historyTrend = useMemo(() => summarizeHistory(history), [history]);
   const hasComparison = Boolean(comparison);
   const apiStatusLabel =
     apiStatus === "online" ? "API 在线" : apiStatus === "offline" ? "API 离线" : "API 检查中";
@@ -315,6 +408,29 @@ export default function Home() {
           ? current.discomfort.filter((item) => item !== option)
           : [...current.discomfort, option],
       };
+    });
+  }
+
+  function updateProfile<K extends keyof RiderProfile>(key: K, value: RiderProfile[K]) {
+    setProfile((current) => ({ ...current, [key]: value }));
+    setProfileSaveState("");
+  }
+
+  function saveProfile() {
+    writeStoredProfile(profile);
+    setProfileSaveState("个人档案已保存到本机浏览器。");
+  }
+
+  function clearHistory() {
+    setHistory([]);
+    writeStoredHistory([]);
+  }
+
+  function recordAnalysis(data: AnalysisResponse) {
+    setHistory((current) => {
+      const next = [toHistoryEntry(data, context), ...current].slice(0, MAX_HISTORY_ENTRIES);
+      writeStoredHistory(next);
+      return next;
     });
   }
 
@@ -378,6 +494,15 @@ export default function Home() {
       ]);
       setComparison({ before, after });
       setResult(null);
+      setHistory((current) => {
+        const next = [
+          toHistoryEntry(after, context, "调整后"),
+          toHistoryEntry(before, context, "调整前"),
+          ...current,
+        ].slice(0, MAX_HISTORY_ENTRIES);
+        writeStoredHistory(next);
+        return next;
+      });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "对比分析失败，请稍后重试。");
     } finally {
@@ -424,6 +549,7 @@ export default function Home() {
       const data = await fetchAnalysis(url, init);
       setComparison(null);
       setResult(data);
+      recordAnalysis(data);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "分析失败，请稍后重试。");
     } finally {
@@ -465,6 +591,15 @@ export default function Home() {
           onChange={updateContext}
           onToggleDiscomfort={toggleDiscomfort}
         />
+
+        <RiderProfilePanel
+          onChange={updateProfile}
+          onSave={saveProfile}
+          profile={profile}
+          saveState={profileSaveState}
+        />
+
+        <HistoryPanel history={history} onClear={clearHistory} trend={historyTrend} />
 
         <section className="control-panel comparison-control">
           <div className="panel-heading">
@@ -582,7 +717,13 @@ export default function Home() {
         {comparison ? (
           <ComparisonReport comparison={comparison} />
         ) : result ? (
-          <AnalysisReport context={context} result={result} />
+          <AnalysisReport
+            context={context}
+            expertMode={expertMode}
+            onToggleExpertMode={() => setExpertMode((current) => !current)}
+            profile={profile}
+            result={result}
+          />
         ) : (
           <EmptyState />
         )}
@@ -777,6 +918,167 @@ function RiderQuestionnaire({
   );
 }
 
+function RiderProfilePanel({
+  onChange,
+  onSave,
+  profile,
+  saveState,
+}: {
+  onChange: <K extends keyof RiderProfile>(key: K, value: RiderProfile[K]) => void;
+  onSave: () => void;
+  profile: RiderProfile;
+  saveState: string;
+}) {
+  return (
+    <section className="control-panel profile-panel">
+      <div className="panel-heading">
+        <h2>个人档案</h2>
+        <p>只保存在本机浏览器，用于长期记录和报告上下文。</p>
+      </div>
+
+      <label>
+        <span>称呼</span>
+        <input
+          value={profile.name}
+          onChange={(event) => onChange("name", event.target.value)}
+          placeholder="例如：东临"
+        />
+      </label>
+
+      <div className="profile-grid">
+        <label>
+          <span>身高 cm</span>
+          <input
+            inputMode="decimal"
+            value={profile.height_cm}
+            onChange={(event) => onChange("height_cm", event.target.value)}
+          />
+        </label>
+        <label>
+          <span>内侧腿长 cm</span>
+          <input
+            inputMode="decimal"
+            value={profile.inseam_cm}
+            onChange={(event) => onChange("inseam_cm", event.target.value)}
+          />
+        </label>
+      </div>
+
+      <div className="profile-grid">
+        <label>
+          <span>体重 kg</span>
+          <input
+            inputMode="decimal"
+            value={profile.weight_kg}
+            onChange={(event) => onChange("weight_kg", event.target.value)}
+          />
+        </label>
+        <label>
+          <span>曲柄长度 mm</span>
+          <input
+            inputMode="decimal"
+            value={profile.crank_length_mm}
+            onChange={(event) => onChange("crank_length_mm", event.target.value)}
+          />
+        </label>
+      </div>
+
+      <div className="profile-grid">
+        <label>
+          <span>坐垫高度 cm</span>
+          <input
+            inputMode="decimal"
+            value={profile.saddle_height_cm}
+            onChange={(event) => onChange("saddle_height_cm", event.target.value)}
+          />
+        </label>
+        <label>
+          <span>把立长度 mm</span>
+          <input
+            inputMode="decimal"
+            value={profile.stem_length_mm}
+            onChange={(event) => onChange("stem_length_mm", event.target.value)}
+          />
+        </label>
+      </div>
+
+      <label>
+        <span>车辆 / 备注</span>
+        <input
+          value={profile.bike_model}
+          onChange={(event) => onChange("bike_model", event.target.value)}
+          placeholder="例如：TCR M 码，曲柄 170mm"
+        />
+      </label>
+
+      <label>
+        <span>档案备注</span>
+        <textarea
+          value={profile.notes}
+          onChange={(event) => onChange("notes", event.target.value)}
+          placeholder="例如：右膝旧伤、主要骑长距离、最近换过坐垫"
+          rows={3}
+        />
+      </label>
+
+      <button className="secondary-button" onClick={onSave} type="button">
+        保存档案
+      </button>
+      {saveState ? <p className="success-message">{saveState}</p> : null}
+    </section>
+  );
+}
+
+function HistoryPanel({
+  history,
+  onClear,
+  trend,
+}: {
+  history: AnalysisHistoryEntry[];
+  onClear: () => void;
+  trend: { label: string; detail: string; tone: Tone };
+}) {
+  return (
+    <section className="control-panel history-panel">
+      <div className="panel-heading">
+        <h2>历史趋势</h2>
+        <p>最近 {MAX_HISTORY_ENTRIES} 次分析保存在本机，用于观察复测变化。</p>
+      </div>
+
+      <div className={`history-summary ${trend.tone}`}>
+        <strong>{trend.label}</strong>
+        <span>{trend.detail}</span>
+      </div>
+
+      {history.length > 0 ? (
+        <>
+          <div className="history-list">
+            {history.slice(0, 5).map((entry) => (
+              <article key={entry.id}>
+                <div>
+                  <strong>{entry.label}</strong>
+                  <span>{formatShortDate(entry.created_at)}</span>
+                </div>
+                <p>{entry.filename}</p>
+                <div className="history-stats">
+                  <span>{entry.score} 分</span>
+                  <span>{entry.quality_label}</span>
+                  <span>{entry.frames_analyzed} 帧</span>
+                </div>
+              </article>
+            ))}
+          </div>
+          <button className="ghost-button" onClick={onClear} type="button">
+            清空历史
+          </button>
+        </>
+      ) : (
+        <p className="muted-note">还没有本地历史。完成一次分析后会自动记录摘要。</p>
+      )}
+    </section>
+  );
+}
+
 function EmptyState() {
   return (
     <div className="empty-state">
@@ -806,9 +1108,26 @@ function EmptyState() {
   );
 }
 
-function AnalysisReport({ context, result }: { context: RiderContext; result: AnalysisResponse }) {
+function AnalysisReport({
+  context,
+  expertMode,
+  onToggleExpertMode,
+  profile,
+  result,
+}: {
+  context: RiderContext;
+  expertMode: boolean;
+  onToggleExpertMode: () => void;
+  profile: RiderProfile;
+  result: AnalysisResponse;
+}) {
   const quality = getQualityDisplay(result);
   const validRatio = result.valid_frame_ratio === null ? "-" : `${Math.round(result.valid_frame_ratio * 100)}%`;
+  const qualityChecks = buildQualityChecks(result);
+  const postureIssues = buildPostureIssues(result.metrics);
+  const symptomInsights = buildSymptomInsights(context, result.metrics);
+  const actionSteps = buildActionSteps(result, context);
+  const profileSummary = buildProfileSummary(profile);
 
   return (
     <div className="report">
@@ -848,6 +1167,11 @@ function AnalysisReport({ context, result }: { context: RiderContext; result: An
         </div>
       ) : null}
 
+      <section className="insight-grid">
+        <QualityChecklist items={qualityChecks} />
+        <PostureIssuePanel issues={postureIssues} />
+      </section>
+
       <section className="context-card">
         <div className="panel-heading">
           <h2>问卷上下文</h2>
@@ -857,8 +1181,13 @@ function AnalysisReport({ context, result }: { context: RiderContext; result: An
           {result.context_summary.map((item) => (
             <span key={item}>{item}</span>
           ))}
+          {profileSummary.map((item) => (
+            <span key={item}>{item}</span>
+          ))}
         </div>
       </section>
+
+      {symptomInsights.length > 0 ? <SymptomInsightPanel insights={symptomInsights} /> : null}
 
       {result.preview_image ? (
         <BikeGeometryMarker context={context} imageSrc={result.preview_image} result={result} />
@@ -877,6 +1206,8 @@ function AnalysisReport({ context, result }: { context: RiderContext; result: An
         ))}
       </div>
 
+      <ActionPlanPanel steps={actionSteps} />
+
       {result.angle_series.length > 1 ? (
         <div className="chart-card">
           <div className="panel-heading">
@@ -894,12 +1225,195 @@ function AnalysisReport({ context, result }: { context: RiderContext; result: An
         </div>
         {result.recommendations.map((item) => (
           <article className={`recommendation ${item.severity}`} key={item.title}>
-            <h3>{item.title}</h3>
+            <div className="recommendation-title">
+              <h3>{item.title}</h3>
+              <EvidenceTags tags={buildEvidenceTags(item, result, context)} />
+            </div>
             <p>{item.detail}</p>
           </article>
         ))}
       </div>
+
+      <ExpertModePanel
+        context={context}
+        enabled={expertMode}
+        onToggle={onToggleExpertMode}
+        profile={profile}
+        result={result}
+      />
     </div>
+  );
+}
+
+function QualityChecklist({ items }: { items: QualityCheckItem[] }) {
+  return (
+    <section className="analysis-card quality-check-card">
+      <div className="panel-heading">
+        <h2>拍摄质量检测</h2>
+        <p>先判断素材是否足够支持骑姿结论。</p>
+      </div>
+      <div className="check-list">
+        {items.map((item) => (
+          <article className={`check-item ${item.tone}`} key={item.label}>
+            <div>
+              <strong>{item.label}</strong>
+              <span>{item.status}</span>
+            </div>
+            <p>{item.detail}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function PostureIssuePanel({ issues }: { issues: PostureIssue[] }) {
+  return (
+    <section className="analysis-card">
+      <div className="panel-heading">
+        <h2>骑姿问题分级</h2>
+        <p>按当前角度指标给出优先级，不等同于医疗判断。</p>
+      </div>
+      <div className="issue-list">
+        {issues.map((issue) => (
+          <article className={`issue-item ${issue.tone}`} key={issue.title}>
+            <span>{issue.grade}</span>
+            <div>
+              <strong>{issue.title}</strong>
+              <p>{issue.detail}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function SymptomInsightPanel({ insights }: { insights: SymptomInsight[] }) {
+  return (
+    <section className="analysis-card">
+      <div className="panel-heading">
+        <h2>不适位置反推</h2>
+        <p>把问卷症状和视频指标合在一起，排序可能原因。</p>
+      </div>
+      <div className="symptom-grid">
+        {insights.map((insight) => (
+          <article className={`symptom-card ${insight.tone}`} key={`${insight.symptom}-${insight.possibleCause}`}>
+            <span>{insight.symptom}</span>
+            <strong>{insight.possibleCause}</strong>
+            <p>{insight.evidence}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ActionPlanPanel({ steps }: { steps: ActionStep[] }) {
+  return (
+    <section className="analysis-card">
+      <div className="panel-heading">
+        <h2>步骤化调整建议</h2>
+        <p>把当前建议整理成可执行的复测流程。</p>
+      </div>
+      <div className="action-steps">
+        {steps.map((step, index) => (
+          <article className={`action-step ${step.tone}`} key={`${step.title}-${index}`}>
+            <span>{String(index + 1).padStart(2, "0")}</span>
+            <div>
+              <strong>{step.title}</strong>
+              <p>{step.detail}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function EvidenceTags({ tags }: { tags: EvidenceTag[] }) {
+  return (
+    <div className="evidence-tags">
+      {tags.map((tag) => (
+        <span className={tag.tone} key={tag.label}>
+          {tag.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function ExpertModePanel({
+  context,
+  enabled,
+  onToggle,
+  profile,
+  result,
+}: {
+  context: RiderContext;
+  enabled: boolean;
+  onToggle: () => void;
+  profile: RiderProfile;
+  result: AnalysisResponse;
+}) {
+  const exportData = useMemo(
+    () => ({
+      analysis: {
+        filename: result.filename,
+        score: result.score,
+        quality_level: result.quality_level,
+        quality_label: result.quality_label,
+        frames_analyzed: result.frames_analyzed,
+        sampled_frames: result.sampled_frames,
+        valid_frame_ratio: result.valid_frame_ratio,
+        duration_seconds: result.duration_seconds,
+        metrics: result.metrics,
+        recommendations: result.recommendations,
+        quality_warnings: result.quality_warnings,
+        angle_series: result.angle_series,
+      },
+      context,
+      profile,
+    }),
+    [context, profile, result],
+  );
+
+  return (
+    <section className="analysis-card expert-card">
+      <div className="expert-card-top">
+        <div className="panel-heading">
+          <h2>本地专家模式</h2>
+          <p>查看原始指标、角度序列和可导出的 JSON 摘要。</p>
+        </div>
+        <button className="secondary-button" onClick={onToggle} type="button">
+          {enabled ? "收起专家数据" : "展开专家数据"}
+        </button>
+      </div>
+
+      {enabled ? (
+        <div className="expert-content">
+          <div className="expert-table">
+            <div>
+              <span>knee raw</span>
+              <strong>{formatRange(result.knee_raw_min, result.knee_raw_max, "deg")}</strong>
+            </div>
+            <div>
+              <span>hip raw</span>
+              <strong>{formatRange(result.hip_raw_min, result.hip_raw_max, "deg")}</strong>
+            </div>
+            <div>
+              <span>angle samples</span>
+              <strong>{result.angle_series.length}</strong>
+            </div>
+            <div>
+              <span>capture</span>
+              <strong>{result.capture_type}</strong>
+            </div>
+          </div>
+          <textarea readOnly rows={14} value={JSON.stringify(exportData, null, 2)} />
+        </div>
+      ) : null}
+    </section>
   );
 }
 
@@ -1043,6 +1557,10 @@ function BikeGeometryMarker({
   const geometry = useMemo(
     () => computeBikeGeometry(landmarks, imageSize, referenceCm),
     [landmarks, imageSize, referenceCm],
+  );
+  const landmarkDiagnostics = useMemo(
+    () => buildLandmarkDiagnostics(landmarks, prediction),
+    [landmarks, prediction],
   );
 
   const readyForReport = Boolean(geometry.estimate.wheelbase_cm);
@@ -1315,6 +1833,8 @@ function BikeGeometryMarker({
         </div>
       ) : null}
 
+      <BikeLandmarkDiagnostics diagnostics={landmarkDiagnostics} />
+
       <div className="marker-layout">
         <div
           className="marker-image"
@@ -1483,6 +2003,65 @@ function toReportLandmarks(landmarks: LandmarkMap): Partial<Record<BikeLandmarkK
   ) as Partial<Record<BikeLandmarkKey, BikeStructureKeypoint>>;
 }
 
+function buildLandmarkDiagnostics(
+  landmarks: LandmarkMap,
+  prediction: BikeStructurePredictionResponse | null,
+): LandmarkDiagnostic[] {
+  return BIKE_LANDMARKS.map((item) => {
+    const point = landmarks[item.key];
+    if (!point) {
+      return {
+        key: item.key,
+        label: item.label,
+        status: "缺失",
+        detail: "该点还没有确认，相关几何参数会保持为空。",
+        tone: "bad",
+      };
+    }
+    if (point.confidence === undefined || point.confidence >= 0.7) {
+      return {
+        key: item.key,
+        label: item.label,
+        status: point.confidence === undefined ? "人工点" : `高置信度 ${point.confidence.toFixed(2)}`,
+        detail: "可用于本轮粗略几何估算，仍建议目视复核位置。",
+        tone: "good",
+      };
+    }
+    if (point.confidence >= BIKE_STRUCTURE_PREFILL_MIN_CONFIDENCE) {
+      return {
+        key: item.key,
+        label: item.label,
+        status: `中等置信度 ${point.confidence.toFixed(2)}`,
+        detail: "建议拖拽微调后再生成综合报告。",
+        tone: "warn",
+      };
+    }
+    return {
+      key: item.key,
+      label: item.label,
+      status: `低置信度 ${point.confidence.toFixed(2)}`,
+      detail: prediction ? "模型不够确定，必须人工确认。" : "该点需要人工确认。",
+      tone: "bad",
+    };
+  });
+}
+
+function BikeLandmarkDiagnostics({ diagnostics }: { diagnostics: LandmarkDiagnostic[] }) {
+  return (
+    <div className="landmark-diagnostics">
+      {diagnostics.map((item) => (
+        <article className={`landmark-diagnostic ${item.tone}`} key={item.key}>
+          <div>
+            <strong>{item.label}</strong>
+            <span>{item.status}</span>
+          </div>
+          <p>{item.detail}</p>
+        </article>
+      ))}
+    </div>
+  );
+}
+
 function GeometryRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="geometry-row">
@@ -1574,6 +2153,370 @@ function clamp01(value: number) {
 
 function getWheelbasePresetCm(bikeType: string) {
   return BIKE_WHEELBASE_PRESETS_CM[bikeType] ?? 100;
+}
+
+function readStoredProfile(): RiderProfile {
+  if (typeof window === "undefined") {
+    return DEFAULT_PROFILE;
+  }
+  try {
+    const raw = window.localStorage.getItem(RIDER_PROFILE_STORAGE_KEY);
+    return raw ? { ...DEFAULT_PROFILE, ...JSON.parse(raw) } : DEFAULT_PROFILE;
+  } catch {
+    return DEFAULT_PROFILE;
+  }
+}
+
+function writeStoredProfile(profile: RiderProfile) {
+  if (typeof window === "undefined") {
+    return;
+  }
+  window.localStorage.setItem(RIDER_PROFILE_STORAGE_KEY, JSON.stringify(profile));
+}
+
+function readStoredHistory(): AnalysisHistoryEntry[] {
+  if (typeof window === "undefined") {
+    return [];
+  }
+  try {
+    const raw = window.localStorage.getItem(ANALYSIS_HISTORY_STORAGE_KEY);
+    if (!raw) {
+      return [];
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, MAX_HISTORY_ENTRIES) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeStoredHistory(history: AnalysisHistoryEntry[]) {
+  if (typeof window === "undefined") {
+    return;
+  }
+  window.localStorage.setItem(ANALYSIS_HISTORY_STORAGE_KEY, JSON.stringify(history.slice(0, MAX_HISTORY_ENTRIES)));
+}
+
+function toHistoryEntry(
+  result: AnalysisResponse,
+  context: RiderContext,
+  label = "单次分析",
+): AnalysisHistoryEntry {
+  const createdAt = new Date().toISOString();
+  return {
+    id: `${createdAt}-${result.filename}-${label}`,
+    created_at: createdAt,
+    filename: result.filename,
+    label,
+    score: result.score,
+    quality_level: result.quality_level,
+    quality_label: result.quality_label,
+    frames_analyzed: result.frames_analyzed,
+    valid_frame_ratio: result.valid_frame_ratio,
+    context,
+    metrics: result.metrics,
+  };
+}
+
+function summarizeHistory(history: AnalysisHistoryEntry[]): { label: string; detail: string; tone: Tone } {
+  if (history.length === 0) {
+    return {
+      label: "暂无趋势",
+      detail: "完成一次分析后会记录分数、质量和核心角度摘要。",
+      tone: "neutral",
+    };
+  }
+  if (history.length === 1) {
+    return {
+      label: "已有 1 次记录",
+      detail: `最近一次 ${history[0].score} 分，质量为 ${history[0].quality_label}。`,
+      tone: history[0].score >= 75 ? "good" : history[0].score >= 60 ? "warn" : "bad",
+    };
+  }
+  const latest = history[0];
+  const previous = history[1];
+  const delta = latest.score - previous.score;
+  if (delta > 2) {
+    return {
+      label: "趋势向好",
+      detail: `最近一次比上一条高 ${delta} 分。继续用同一机位复测更可靠。`,
+      tone: "good",
+    };
+  }
+  if (delta < -2) {
+    return {
+      label: "趋势下降",
+      detail: `最近一次比上一条低 ${Math.abs(delta)} 分。先检查拍摄质量和是否只改了一个变量。`,
+      tone: "bad",
+    };
+  }
+  return {
+    label: "变化不大",
+    detail: "最近两次分数接近，重点看单项角度和身体反馈。",
+    tone: "warn",
+  };
+}
+
+function formatShortDate(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  return `${date.getMonth() + 1}/${date.getDate()} ${String(date.getHours()).padStart(2, "0")}:${String(
+    date.getMinutes(),
+  ).padStart(2, "0")}`;
+}
+
+function buildProfileSummary(profile: RiderProfile) {
+  const items: string[] = [];
+  if (profile.name) {
+    items.push(`骑手：${profile.name}`);
+  }
+  if (profile.height_cm) {
+    items.push(`身高：${profile.height_cm} cm`);
+  }
+  if (profile.inseam_cm) {
+    items.push(`内侧腿长：${profile.inseam_cm} cm`);
+  }
+  if (profile.weight_kg) {
+    items.push(`体重：${profile.weight_kg} kg`);
+  }
+  if (profile.saddle_height_cm) {
+    items.push(`当前坐垫高度：${profile.saddle_height_cm} cm`);
+  }
+  if (profile.crank_length_mm) {
+    items.push(`曲柄：${profile.crank_length_mm} mm`);
+  }
+  if (profile.bike_model) {
+    items.push(`车辆：${profile.bike_model}`);
+  }
+  if (profile.notes) {
+    items.push(`档案备注：${profile.notes}`);
+  }
+  return items;
+}
+
+function buildQualityChecks(result: AnalysisResponse): QualityCheckItem[] {
+  const validRatio = result.valid_frame_ratio;
+  return [
+    {
+      label: "素材类型",
+      status: result.capture_type === "video" ? "视频" : "单帧图片",
+      detail:
+        result.capture_type === "video"
+          ? "视频可以覆盖踩踏相位，比单图更适合正式判断。"
+          : "单图只能做快速初筛，不能判断完整踩踏周期。",
+      tone: result.capture_type === "video" ? "good" : "warn",
+    },
+    {
+      label: "有效姿态帧",
+      status: `${result.frames_analyzed} 帧`,
+      detail:
+        result.frames_analyzed >= 60
+          ? "有效帧较充足。"
+          : result.frames_analyzed >= 20
+            ? "可以初筛，但关键调整前建议补拍。"
+            : "有效帧偏少，结论可信度受限。",
+      tone: result.frames_analyzed >= 60 ? "good" : result.frames_analyzed >= 20 ? "warn" : "bad",
+    },
+    {
+      label: "有效帧占比",
+      status: validRatio === null ? "未知" : `${Math.round(validRatio * 100)}%`,
+      detail:
+        validRatio === null
+          ? "当前输入没有可计算的帧占比。"
+          : validRatio >= 0.65
+            ? "姿态识别稳定。"
+            : validRatio >= 0.35
+              ? "识别可用但可能受遮挡或视角影响。"
+              : "识别不稳定，应重新拍摄侧面素材。",
+      tone: validRatio === null ? "warn" : validRatio >= 0.65 ? "good" : validRatio >= 0.35 ? "warn" : "bad",
+    },
+    {
+      label: "踩踏覆盖",
+      status: result.knee_raw_min !== null && result.knee_raw_max !== null ? "可估计" : "不足",
+      detail:
+        result.knee_raw_min !== null && result.knee_raw_max !== null
+          ? `膝角原始范围约 ${formatRange(result.knee_raw_min, result.knee_raw_max, "deg")}。`
+          : "没有足够膝角范围数据，无法确认最低点附近状态。",
+      tone: result.knee_raw_min !== null && result.knee_raw_max !== null ? "good" : "bad",
+    },
+  ];
+}
+
+function buildPostureIssues(metrics: AngleMetric[]): PostureIssue[] {
+  const issues = metrics.map((metric) => {
+    const tone: Tone = metric.status === "danger" ? "bad" : metric.status === "watch" ? "warn" : "good";
+    return {
+      title: metric.name,
+      grade: metric.status === "danger" ? "明显偏差" : metric.status === "watch" ? "需要关注" : "当前正常",
+      detail: `${metric.value.toFixed(1)} ${metric.unit}。${metric.reference}`,
+      tone,
+    };
+  });
+  return issues.sort((a, b) => toneRank(b.tone) - toneRank(a.tone));
+}
+
+function buildSymptomInsights(context: RiderContext, metrics: AngleMetric[]): SymptomInsight[] {
+  const metricText = new Map(metrics.map((metric) => [metric.name, metric]));
+  const knee = metricText.get("膝关节最大伸展角");
+  const hip = metricText.get("髋关节最小角");
+  const trunk = metricText.get("背部平均前倾角");
+  const elbow = metricText.get("肘关节平均角");
+  const discomfort = context.discomfort.join(" ");
+  const insights: SymptomInsight[] = [];
+
+  if (discomfort.includes("膝")) {
+    insights.push({
+      symptom: "膝部不适",
+      possibleCause: knee?.status === "danger" ? "坐垫高度优先复查" : "坐垫与锁片需要联合排查",
+      evidence: knee
+        ? `视频中 ${knee.name} 为 ${knee.value.toFixed(1)} ${knee.unit}，${knee.reference}。`
+        : "当前缺少膝角指标，建议重拍侧面视频。",
+      tone: knee?.status === "danger" ? "bad" : "warn",
+    });
+  }
+
+  if (discomfort.includes("腰") || discomfort.includes("背")) {
+    insights.push({
+      symptom: "腰背不适",
+      possibleCause: trunk?.status === "watch" || hip?.status === "watch" ? "上身空间或髋部压缩" : "需结合核心稳定性继续观察",
+      evidence:
+        trunk && hip
+          ? `背角 ${trunk.value.toFixed(1)} ${trunk.unit}，髋角 ${hip.value.toFixed(1)} ${hip.unit}。`
+          : "当前缺少完整上身角度指标。",
+      tone: trunk?.status === "watch" || hip?.status === "watch" ? "warn" : "neutral",
+    });
+  }
+
+  if (discomfort.includes("手麻") || discomfort.includes("颈") || discomfort.includes("肩")) {
+    insights.push({
+      symptom: "上肢不适",
+      possibleCause: elbow?.status === "watch" || trunk?.status === "watch" ? "把位 reach / 把高压力值得复查" : "先观察握把姿势和拍摄质量",
+      evidence:
+        elbow && trunk
+          ? `肘角 ${elbow.value.toFixed(1)} ${elbow.unit}，背角 ${trunk.value.toFixed(1)} ${trunk.unit}。`
+          : "当前缺少上肢角度指标。",
+      tone: elbow?.status === "watch" || trunk?.status === "watch" ? "warn" : "neutral",
+    });
+  }
+
+  if (discomfort.includes("脚麻") || discomfort.includes("坐垫")) {
+    insights.push({
+      symptom: discomfort.includes("脚麻") ? "脚麻" : "坐垫痛",
+      possibleCause: "侧面视频只能给弱提示",
+      evidence: "这类问题常涉及锁片、鞋、坐垫形状、压力分布和骑行时长；当前应用只能用姿态和车身标点辅助排查。",
+      tone: "neutral",
+    });
+  }
+
+  return insights;
+}
+
+function buildActionSteps(result: AnalysisResponse, context: RiderContext): ActionStep[] {
+  const steps: ActionStep[] = [];
+  if (result.quality_level === "failed" || result.quality_level === "weak" || result.quality_level === "single_image") {
+    steps.push({
+      title: "先补拍稳定素材",
+      detail: "手机固定在自行车正侧面，全身和整车入镜，连续踩踏 10-20 秒后再复测。",
+      tone: result.quality_level === "failed" ? "bad" : "warn",
+    });
+  }
+
+  const priorityRecommendation = result.recommendations.find((item) => item.severity !== "info") ?? result.recommendations[0];
+  if (priorityRecommendation) {
+    steps.push({
+      title: priorityRecommendation.title,
+      detail: toActionDetail(priorityRecommendation),
+      tone: priorityRecommendation.severity === "danger" ? "bad" : priorityRecommendation.severity === "warning" ? "warn" : "good",
+    });
+  }
+
+  if (context.discomfort.length > 0) {
+    steps.push({
+      title: "记录身体反馈",
+      detail: `本次重点跟踪：${context.discomfort.join("、")}。调整后不要只看分数，还要记录 20-30 分钟骑行后的感觉。`,
+      tone: "neutral",
+    });
+  }
+
+  steps.push({
+    title: "同机位复测",
+    detail: "每次只调整一个变量，再用同一机位、同一骑行姿势上传对比，避免把拍摄差异误认为调车效果。",
+    tone: "good",
+  });
+
+  return steps.slice(0, 4);
+}
+
+function toActionDetail(recommendation: Recommendation) {
+  if (recommendation.title.includes("偏低")) {
+    return "先小幅上调坐垫 3-5 mm，复拍侧面视频，观察膝关节最大伸展角是否更接近参考区间。";
+  }
+  if (recommendation.title.includes("偏高")) {
+    return "先小幅下调坐垫 3-5 mm，复拍侧面视频，观察是否减少脚尖下压或骨盆代偿风险。";
+  }
+  if (recommendation.title.includes("把") || recommendation.title.includes("上身") || recommendation.title.includes("手臂")) {
+    return "先不要大幅改车架设定，优先检查握持位置、把位高度和 reach；必要时只微调一个变量后复测。";
+  }
+  return recommendation.detail;
+}
+
+function buildEvidenceTags(item: Recommendation, result: AnalysisResponse, context: RiderContext): EvidenceTag[] {
+  const tags: EvidenceTag[] = [];
+  if (item.title.includes("拍摄") || item.detail.includes("有效帧") || result.quality_warnings.some((warning) => item.detail.includes(warning))) {
+    tags.push({ label: "视频质量证据", tone: result.quality_level === "excellent" ? "good" : "warn" });
+  }
+  if (mentionsMetric(item, "膝")) {
+    tags.push({ label: "膝角证据", tone: metricTone(result.metrics.find((metric) => metric.name.includes("膝"))) });
+  }
+  if (mentionsMetric(item, "髋") || mentionsMetric(item, "背") || mentionsMetric(item, "肘") || item.title.includes("把")) {
+    tags.push({ label: "姿态角度证据", tone: "warn" });
+  }
+  if (context.discomfort.length > 0 && context.discomfort.some((symptom) => item.detail.includes(symptom.slice(0, 1)) || item.title.includes(symptom.slice(0, 1)))) {
+    tags.push({ label: "问卷证据", tone: "warn" });
+  }
+  if (tags.length === 0) {
+    tags.push({ label: "弱提示", tone: "neutral" });
+  }
+  return tags;
+}
+
+function mentionsMetric(item: Recommendation, keyword: string) {
+  return item.title.includes(keyword) || item.detail.includes(keyword);
+}
+
+function metricTone(metric?: AngleMetric): Tone {
+  if (!metric) {
+    return "neutral";
+  }
+  if (metric.status === "danger") {
+    return "bad";
+  }
+  if (metric.status === "watch") {
+    return "warn";
+  }
+  return "good";
+}
+
+function toneRank(tone: Tone) {
+  if (tone === "bad") {
+    return 3;
+  }
+  if (tone === "warn") {
+    return 2;
+  }
+  if (tone === "good") {
+    return 1;
+  }
+  return 0;
+}
+
+function formatRange(min: number | null, max: number | null, unit: string) {
+  if (min === null || max === null) {
+    return "-";
+  }
+  return `${min.toFixed(1)}-${max.toFixed(1)} ${unit}`;
 }
 
 function StatCard({
