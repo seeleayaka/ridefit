@@ -6,6 +6,7 @@ import {
   type FormEvent,
   type MouseEvent,
   type PointerEvent,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -356,8 +357,11 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    setProfile(readStoredProfile());
-    setHistory(readStoredHistory());
+    const timer = window.setTimeout(() => {
+      setProfile(readStoredProfile());
+      setHistory(readStoredHistory());
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const selectedSampleMeta = useMemo(
@@ -1190,7 +1194,12 @@ function AnalysisReport({
       {symptomInsights.length > 0 ? <SymptomInsightPanel insights={symptomInsights} /> : null}
 
       {result.preview_image ? (
-        <BikeGeometryMarker context={context} imageSrc={result.preview_image} result={result} />
+        <BikeGeometryMarker
+          context={context}
+          imageSrc={result.preview_image}
+          key={`${result.filename}-${context.bike_type}`}
+          result={result}
+        />
       ) : null}
 
       <div className="metrics-grid">
@@ -1542,7 +1551,7 @@ function BikeGeometryMarker({
   const [activeKey, setActiveKey] = useState<BikeLandmarkKey>("bottom_bracket");
   const [landmarks, setLandmarks] = useState<LandmarkMap>({});
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
-  const [referenceCm, setReferenceCm] = useState(getWheelbasePresetCm(context.bike_type));
+  const [referenceCm, setReferenceCm] = useState(() => getWheelbasePresetCm(context.bike_type));
   const [report, setReport] = useState<FittingReportResponse | null>(null);
   const [reportError, setReportError] = useState("");
   const [isReportLoading, setIsReportLoading] = useState(false);
@@ -1564,23 +1573,6 @@ function BikeGeometryMarker({
   );
 
   const readyForReport = Boolean(geometry.estimate.wheelbase_cm);
-
-  useEffect(() => {
-    setReferenceCm(getWheelbasePresetCm(context.bike_type));
-    setReport(null);
-    setReportError("");
-  }, [context.bike_type]);
-
-  useEffect(() => {
-    const prefillKey = `${result.filename}|${imageSrc}`;
-    if (!imageSrc || autoPrefillKeyRef.current === prefillKey) {
-      return;
-    }
-    autoPrefillKeyRef.current = prefillKey;
-    setLandmarks({});
-    setActiveKey("bottom_bracket");
-    void prefillLandmarks();
-  }, [imageSrc, result.filename]);
 
   function commitLandmarkFromClient(clientX: number, clientY: number, key: BikeLandmarkKey) {
     const rect = markerImageRef.current?.getBoundingClientRect();
@@ -1640,7 +1632,7 @@ function BikeGeometryMarker({
     setFeedbackError("");
   }
 
-  async function prefillLandmarks() {
+  const prefillLandmarks = useCallback(async () => {
     setIsPrefillLoading(true);
     setReport(null);
     setReportError("");
@@ -1707,7 +1699,18 @@ function BikeGeometryMarker({
     } finally {
       setIsPrefillLoading(false);
     }
-  }
+  }, [imageSrc]);
+
+  useEffect(() => {
+    const prefillKey = `${result.filename}|${imageSrc}`;
+    if (!imageSrc || autoPrefillKeyRef.current === prefillKey) {
+      return;
+    }
+    autoPrefillKeyRef.current = prefillKey;
+    setLandmarks({});
+    setActiveKey("bottom_bracket");
+    void prefillLandmarks();
+  }, [imageSrc, prefillLandmarks, result.filename]);
 
   async function generateFittingReport() {
     setIsReportLoading(true);
