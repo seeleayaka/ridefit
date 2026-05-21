@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.train-venv/
+.pytest_cache/
+
+# Node
+node_modules/
+.next/
+out/
+dist/
+
+# Environment
+.env
+.env.local
+
+# Generated media
+uploads/
+outputs/
+runs/
+datasets/
+models/
+models/runs/
+models/predictions/
+samples/
+yolo*.pt
+*.mp4
+*.mov
+*.avi
+logs/
+test-results/
+release/
+.desktop-webview/
+.learnings/
+*.log
+
+# .NET launcher build output
+launcher/bin/
+launcher/obj/
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
