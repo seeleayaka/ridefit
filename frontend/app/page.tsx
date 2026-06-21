@@ -249,6 +249,34 @@ const DISCOMFORT_OPTIONS = [
   "坐垫痛",
 ];
 
+const GOAL_OPTIONS = [
+  {
+    value: "舒适和长距离",
+    label: "舒适长距离",
+    detail: "优先降低腰背、手部和颈肩的持续压力。",
+  },
+  {
+    value: "竞速效率",
+    label: "竞速效率",
+    detail: "更关注空气动力、发力空间和稳定输出。",
+  },
+  {
+    value: "通勤实用",
+    label: "通勤实用",
+    detail: "保留更直立、可控、低负担的日常姿势。",
+  },
+  {
+    value: "恢复训练",
+    label: "恢复训练",
+    detail: "避免激进设定，优先稳定、低刺激和可持续。",
+  },
+  {
+    value: "综合平衡",
+    label: "综合平衡",
+    detail: "在舒适、效率和操控之间寻找中性设定。",
+  },
+];
+
 const DEFAULT_CONTEXT: RiderContext = {
   bike_type: "公路车",
   goal: "舒适和长距离",
@@ -837,6 +865,30 @@ function ComparisonInput({
   );
 }
 
+function GoalPresetCards({
+  currentGoal,
+  onSelect,
+}: {
+  currentGoal: string;
+  onSelect: (goal: string) => void;
+}) {
+  return (
+    <div className="goal-cards" aria-label="Fit goal presets">
+      {GOAL_OPTIONS.map((goal) => (
+        <button
+          className={currentGoal === goal.value ? "goal-card active" : "goal-card"}
+          key={goal.value}
+          onClick={() => onSelect(goal.value)}
+          type="button"
+        >
+          <strong>{goal.label}</strong>
+          <span>{goal.detail}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function RiderQuestionnaire({
   context,
   onChange,
@@ -874,6 +926,8 @@ function RiderQuestionnaire({
           <option>综合平衡</option>
         </select>
       </label>
+
+      <GoalPresetCards currentGoal={context.goal} onSelect={(goal) => onChange("goal", goal)} />
 
       <label>
         <span>骑行频率</span>
@@ -1086,10 +1140,19 @@ function HistoryPanel({
 function EmptyState() {
   return (
     <div className="empty-state">
-      <div>
+      <div className="empty-hero">
+        <div>
         <p className="eyebrow">就绪</p>
         <h2>先运行一次样例分析</h2>
         <p>完成后会显示姿态关键帧、角度指标、车身标点工具、曲线和综合报告。</p>
+      </div>
+        <div className="empty-visual" aria-hidden="true">
+          <RidePreviewIllustration />
+          <div className="preview-metrics">
+            <span>illustration only</span>
+            <strong>ready</strong>
+          </div>
+        </div>
       </div>
       <div className="empty-grid">
         <article>
@@ -1108,6 +1171,16 @@ function EmptyState() {
           <p>把人体角度、车身估算和问卷上下文合并成建议。</p>
         </article>
       </div>
+    </div>
+  );
+}
+
+function RidePreviewIllustration() {
+  return (
+    <div className="rider-preview">
+      <span className="preview-label preview-label-start">PREVIEW</span>
+      <img alt="" src="/assets/cyclist-side-view-silhouette.svg" />
+      <span className="preview-label preview-label-end">SIDE VIEW</span>
     </div>
   );
 }

@@ -43,3 +43,7 @@ launcher/obj/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# WeChat Mini Program local settings
+miniprogram/project.private.config.json
+miniprogram/miniprogram_npm/

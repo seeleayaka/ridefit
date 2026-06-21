@@ -1,0 +1,23 @@
+page {
+  background: #f4f6f8;
+  color: #15201b;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+view,
+text,
+button,
+input,
+textarea,
+picker {
+  box-sizing: border-box;
+}
+
+button {
+  border-radius: 16rpx;
+  font-weight: 700;
+}
+
+button::after {
+  border: 0;
+}

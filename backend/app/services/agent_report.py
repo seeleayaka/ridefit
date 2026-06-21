@@ -12,6 +12,7 @@ from app.schemas.analysis import (
     FittingReportRequest,
     FittingReportResponse,
 )
+from app.services.local_fit_model import build_local_model_report
 
 
 DEFAULT_AGENT_CONFIG_PATH = Path.home() / "Desktop" / "中转站信息.txt"
@@ -41,7 +42,11 @@ def build_agent_fitting_report(
 ) -> FittingReportResponse:
     config = _load_agent_config()
     if config is None:
-        return _with_fallback_context(fallback, "报告来源：本地规则回退（未找到 vip 中转站配置）")
+        return _local_or_rule_fallback(
+            request,
+            fallback,
+            "未找到 vip 中转站配置",
+        )
 
     try:
         raw_text = _call_responses_api(config, request, fallback)
@@ -49,8 +54,23 @@ def build_agent_fitting_report(
         report = FittingReportResponse.model_validate(parsed)
         return _with_agent_context(report, f"报告来源：大模型 agent（{config.model} / vip 中转站）")
     except Exception as exc:
-        reason = f"报告来源：本地规则回退（agent 调用失败：{type(exc).__name__}）"
-        return _with_fallback_context(fallback, reason)
+        return _local_or_rule_fallback(
+            request,
+            fallback,
+            f"agent 调用失败：{type(exc).__name__}",
+        )
+
+
+def _local_or_rule_fallback(
+    request: FittingReportRequest,
+    fallback: FittingReportResponse,
+    reason: str,
+) -> FittingReportResponse:
+    local_report = build_local_model_report(request, fallback)
+    if local_report is not None:
+        return _with_fallback_context(local_report, f"{reason}；已切换到本地小模型 fallback")
+
+    return _with_fallback_context(fallback, f"报告来源：本地规则回退（{reason}，本地小模型不可用）")
 
 
 def _load_agent_config() -> AgentConfig | None:

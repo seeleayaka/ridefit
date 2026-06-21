@@ -1,0 +1,55 @@
+{
+  "rules_version": "2026-06-04",
+  "seed": 20260604,
+  "train_count": 3200,
+  "valid_count": 800,
+  "labels": {
+    "need_retake": [
+      "true",
+      "false"
+    ],
+    "saddle_action": [
+      "raise",
+      "lower",
+      "keep",
+      "unknown"
+    ],
+    "cockpit_action": [
+      "shorten_reach",
+      "reduce_drop",
+      "monitor",
+      "unknown"
+    ],
+    "priority": [
+      "quality",
+      "saddle",
+      "cockpit",
+      "symptom",
+      "general"
+    ],
+    "severity": [
+      "info",
+      "warning",
+      "danger"
+    ]
+  },
+  "feature_schema": {
+    "score": "int",
+    "quality_level": "category",
+    "sampled_frames": "int",
+    "frames_analyzed": "int",
+    "valid_frame_ratio": "float",
+    "knee_max_internal_angle": "float",
+    "hip_min_angle": "float",
+    "trunk_avg_angle": "float",
+    "elbow_avg_angle": "float",
+    "bike_type": "category",
+    "goal": "category",
+    "discomfort": "list[str]",
+    "saddle_height_cm": "float|null",
+    "saddle_setback_cm": "float|null",
+    "handlebar_reach_cm": "float|null",
+    "handlebar_drop_cm": "float|null",
+    "completed_landmark_count": "int"
+  }
+}

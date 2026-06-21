@@ -1,0 +1,228 @@
+{
+  "version": "2026-06-04",
+  "metric_names": {
+    "knee_max_internal_angle": "膝关节最大伸展角",
+    "hip_min_angle": "髋关节最小角",
+    "trunk_avg_angle": "背部平均前倾角",
+    "elbow_avg_angle": "肘关节平均角"
+  },
+  "quality": {
+    "failed": {
+      "need_retake": true,
+      "priority": "quality",
+      "severity": "danger",
+      "message": "未能稳定识别人体姿态，应重新拍摄后再判断 fitting。"
+    },
+    "weak": {
+      "need_retake": true,
+      "priority": "quality",
+      "severity": "warning",
+      "message": "有效姿态帧偏少，只能作为方向性参考，建议先重拍。"
+    },
+    "single_image": {
+      "need_retake": true,
+      "priority": "quality",
+      "severity": "warning",
+      "message": "单张图片不适合定案，只能做初筛和车身标点入口。"
+    },
+    "usable": {
+      "need_retake": false,
+      "priority": "general",
+      "severity": "info",
+      "message": "视频可用于方向性建议，但小幅差异不应过度解读。"
+    },
+    "excellent": {
+      "need_retake": false,
+      "priority": "general",
+      "severity": "info",
+      "message": "视频质量足够生成正式的一阶 fitting 建议。"
+    }
+  },
+  "thresholds": {
+    "minimum_formal_valid_frames": 60,
+    "minimum_usable_valid_frames": 20,
+    "minimum_valid_frame_ratio": 0.35,
+    "knee_internal_low": 140.0,
+    "knee_internal_very_low": 132.0,
+    "knee_internal_high": 155.0,
+    "knee_internal_very_high": 163.0,
+    "hip_min_compressed": 45.0,
+    "trunk_low": 25.0,
+    "trunk_high": 65.0,
+    "elbow_straight": 165.0,
+    "elbow_cramped": 130.0,
+    "handlebar_drop_large_cm": 10.0,
+    "handlebar_reach_long_cm": 55.0,
+    "saddle_height_low_cm": 55.0,
+    "saddle_height_high_cm": 85.0,
+    "saddle_setback_extreme_cm": 12.0
+  },
+  "actions": {
+    "retake_video": {
+      "priority": "quality",
+      "severity": "warning",
+      "recommendation": "先重拍固定侧面视频，再做具体设置判断。"
+    },
+    "raise_saddle": {
+      "priority": "saddle",
+      "severity": "warning",
+      "recommendation": "坐垫可能偏低，建议每次只升高 3-5 mm 后复拍。"
+    },
+    "lower_saddle": {
+      "priority": "saddle",
+      "severity": "warning",
+      "recommendation": "坐垫可能偏高，建议每次只降低 3-5 mm 后复拍。"
+    },
+    "keep_saddle": {
+      "priority": "saddle",
+      "severity": "info",
+      "recommendation": "膝角处于一阶参考区间，暂不建议大幅调整坐垫高度。"
+    },
+    "check_cockpit": {
+      "priority": "cockpit",
+      "severity": "warning",
+      "recommendation": "结合把位高度、reach 和柔韧性检查上半身空间。"
+    },
+    "shorten_reach": {
+      "priority": "cockpit",
+      "severity": "warning",
+      "recommendation": "reach 可能偏长，可优先检查把立长度、握把位置和肘部自然弯曲。"
+    },
+    "reduce_drop": {
+      "priority": "cockpit",
+      "severity": "warning",
+      "recommendation": "把位落差可能偏大，舒适目标下可考虑小幅提高前端或缩短 reach。"
+    },
+    "monitor_aggressive_position": {
+      "priority": "cockpit",
+      "severity": "info",
+      "recommendation": "姿态较激进但不一定错误，应结合目标、症状和重复测试判断。"
+    },
+    "professional_check": {
+      "priority": "symptom",
+      "severity": "warning",
+      "recommendation": "症状无法由侧面视频单独解释，若持续不适应咨询专业 fitter 或医疗专业人士。"
+    }
+  },
+  "decision_labels": {
+    "need_retake": ["true", "false"],
+    "saddle_action": ["raise", "lower", "keep", "unknown"],
+    "cockpit_action": ["shorten_reach", "reduce_drop", "monitor", "unknown"],
+    "priority": ["quality", "saddle", "cockpit", "symptom", "general"],
+    "severity": ["info", "warning", "danger"]
+  },
+  "goal_modifiers": {
+    "comfort": {
+      "keywords": ["舒适", "长距离", "恢复", "comfort", "endurance", "recovery"],
+      "cockpit_sensitivity": "high",
+      "description": "舒适和长距离目标下，应更谨慎看待低躯干角、大落差、长 reach 和手臂过直。"
+    },
+    "racing": {
+      "keywords": ["竞速", "效率", "比赛", "racing", "race", "aero"],
+      "cockpit_sensitivity": "low",
+      "description": "竞速目标下，低躯干角或较大把位落差可能是有意选择，但不能伴随疼痛、麻木或不稳定。"
+    },
+    "commuting": {
+      "keywords": ["通勤", "commuting"],
+      "cockpit_sensitivity": "high",
+      "description": "通勤目标下，更直立的姿态通常可接受，应优先考虑控制、视野和舒适。"
+    }
+  },
+  "symptom_groups": {
+    "knee": ["膝", "前膝", "后膝", "knee"],
+    "back_hip": ["腰", "背", "髋", "hip", "back"],
+    "upper_body": ["手麻", "手", "肩", "颈", "neck", "shoulder", "numb"],
+    "saddle": ["坐垫痛", "saddle"],
+    "foot": ["脚麻", "脚", "foot", "cleat"]
+  },
+  "combined_rules": [
+    {
+      "id": "quality_blocks_advice",
+      "when": "quality_level in failed, weak, single_image or frames_analyzed < 20",
+      "labels": {
+        "need_retake": true,
+        "saddle_action": "unknown",
+        "cockpit_action": "unknown",
+        "priority": "quality",
+        "severity": "warning"
+      }
+    },
+    {
+      "id": "knee_low_raise_saddle",
+      "when": "knee_max_internal_angle < 140 and quality is usable or excellent",
+      "labels": {
+        "need_retake": false,
+        "saddle_action": "raise",
+        "cockpit_action": "unknown",
+        "priority": "saddle",
+        "severity": "warning"
+      }
+    },
+    {
+      "id": "knee_high_lower_saddle",
+      "when": "knee_max_internal_angle > 155 and quality is usable or excellent",
+      "labels": {
+        "need_retake": false,
+        "saddle_action": "lower",
+        "cockpit_action": "unknown",
+        "priority": "saddle",
+        "severity": "warning"
+      }
+    },
+    {
+      "id": "knee_normal_keep_saddle",
+      "when": "140 <= knee_max_internal_angle <= 155 and no stronger cockpit or symptom rule applies",
+      "labels": {
+        "need_retake": false,
+        "saddle_action": "keep",
+        "cockpit_action": "unknown",
+        "priority": "general",
+        "severity": "info"
+      }
+    },
+    {
+      "id": "straight_elbow_upper_body_reach",
+      "when": "elbow_avg_angle > 165 and upper_body symptoms present",
+      "labels": {
+        "need_retake": false,
+        "saddle_action": "unknown",
+        "cockpit_action": "shorten_reach",
+        "priority": "cockpit",
+        "severity": "warning"
+      }
+    },
+    {
+      "id": "large_drop_comfort_symptoms",
+      "when": "handlebar_drop_cm > 10 and comfort goal with back_hip or upper_body symptoms",
+      "labels": {
+        "need_retake": false,
+        "saddle_action": "unknown",
+        "cockpit_action": "reduce_drop",
+        "priority": "cockpit",
+        "severity": "warning"
+      }
+    },
+    {
+      "id": "low_trunk_racing_no_symptoms",
+      "when": "trunk_avg_angle < 25 and racing goal and no symptoms",
+      "labels": {
+        "need_retake": false,
+        "saddle_action": "unknown",
+        "cockpit_action": "monitor",
+        "priority": "general",
+        "severity": "info"
+      }
+    },
+    {
+      "id": "symptoms_but_angles_normal",
+      "when": "symptoms present and knee/trunk/elbow metrics are normal",
+      "labels": {
+        "need_retake": false,
+        "saddle_action": "keep",
+        "cockpit_action": "unknown",
+        "priority": "symptom",
+        "severity": "warning"
+      }
+    }
+  ]
+}

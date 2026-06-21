@@ -1,0 +1,1106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RideFit AI 机器学习大作业报告</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --panel: #ffffff;
+      --ink: #172033;
+      --muted: #5c667a;
+      --line: #d9e0ea;
+      --blue: #246bfe;
+      --green: #138a5b;
+      --orange: #d46b08;
+      --red: #c7352d;
+      --violet: #6f4bd8;
+      --shadow: 0 20px 60px rgba(23, 32, 51, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", Arial, sans-serif;
+    }
+
+    body {
+      letter-spacing: 0;
+    }
+
+    .deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: none;
+      padding: 54px 68px 42px;
+      background:
+        linear-gradient(90deg, rgba(36, 107, 254, 0.055), transparent 42%),
+        linear-gradient(180deg, #ffffff 0%, var(--bg) 100%);
+    }
+
+    .slide.active {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 28px;
+    }
+
+    .slide::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 9px;
+      height: 100%;
+      background: linear-gradient(180deg, var(--blue), var(--green), var(--orange));
+    }
+
+    header {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 24px;
+    }
+
+    .kicker {
+      margin: 0 0 12px;
+      color: var(--blue);
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    h1,
+    h2 {
+      margin: 0;
+      color: var(--ink);
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    h1 {
+      max-width: 880px;
+      font-size: clamp(52px, 7.2vw, 92px);
+    }
+
+    h2 {
+      max-width: 980px;
+      font-size: clamp(38px, 5vw, 62px);
+    }
+
+    h3 {
+      margin: 0 0 12px;
+      font-size: 24px;
+      line-height: 1.25;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 21px;
+      line-height: 1.55;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 34px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.78);
+      font-size: 15px;
+      white-space: nowrap;
+    }
+
+    .main {
+      position: relative;
+      z-index: 1;
+      min-height: 0;
+      display: grid;
+      align-items: center;
+    }
+
+    .footer {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .progress {
+      width: 240px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--line);
+      overflow: hidden;
+    }
+
+    .progress span {
+      display: block;
+      width: 0;
+      height: 100%;
+      background: var(--blue);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 34px;
+      align-items: center;
+    }
+
+    .three-col {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .card,
+    .metric,
+    .panel {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 10px 30px rgba(23, 32, 51, 0.07);
+    }
+
+    .card {
+      padding: 24px;
+      min-height: 142px;
+    }
+
+    .card p,
+    .panel p {
+      font-size: 18px;
+    }
+
+    .list {
+      display: grid;
+      gap: 14px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .list li {
+      position: relative;
+      padding: 16px 18px 16px 48px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--ink);
+      font-size: 21px;
+      line-height: 1.42;
+    }
+
+    .list li::before {
+      content: "";
+      position: absolute;
+      left: 18px;
+      top: 24px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--blue);
+      box-shadow: 0 0 0 5px rgba(36, 107, 254, 0.12);
+    }
+
+    .metric {
+      padding: 22px;
+      min-height: 130px;
+    }
+
+    .metric strong {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--blue);
+      font-size: 42px;
+      line-height: 1;
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.38;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .flow .step {
+      position: relative;
+      min-height: 132px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: 0 10px 26px rgba(23, 32, 51, 0.07);
+    }
+
+    .flow .step:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      right: -17px;
+      top: 46px;
+      z-index: 2;
+      color: var(--blue);
+      font-size: 25px;
+      font-weight: 800;
+    }
+
+    .step .num {
+      display: inline-grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      margin-bottom: 12px;
+      border-radius: 50%;
+      background: rgba(36, 107, 254, 0.1);
+      color: var(--blue);
+      font-weight: 800;
+    }
+
+    .step h3 {
+      font-size: 20px;
+    }
+
+    .step p {
+      font-size: 15px;
+      line-height: 1.42;
+    }
+
+    .codebox {
+      padding: 20px 22px;
+      border-radius: 8px;
+      background: #101828;
+      color: #e6edf7;
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 17px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      box-shadow: var(--shadow);
+    }
+
+    .architecture {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .layer {
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      min-height: 330px;
+      display: grid;
+      gap: 16px;
+      align-content: start;
+    }
+
+    .layer-title {
+      color: var(--blue);
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .pill {
+      display: block;
+      padding: 12px 14px;
+      border-radius: 6px;
+      background: #f2f6ff;
+      color: var(--ink);
+      font-size: 17px;
+      line-height: 1.3;
+    }
+
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: 0 10px 30px rgba(23, 32, 51, 0.07);
+    }
+
+    .table th,
+    .table td {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      font-size: 18px;
+      line-height: 1.35;
+    }
+
+    .table th {
+      color: var(--blue);
+      background: #eef4ff;
+      font-weight: 800;
+    }
+
+    .table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 68px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 5px;
+      color: white;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .badge.green { background: var(--green); }
+    .badge.orange { background: var(--orange); }
+    .badge.blue { background: var(--blue); }
+    .badge.red { background: var(--red); }
+
+    .hero-visual {
+      position: relative;
+      min-height: 455px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background:
+        linear-gradient(135deg, rgba(36, 107, 254, 0.10), rgba(19, 138, 91, 0.08)),
+        #ffffff;
+      box-shadow: var(--shadow);
+    }
+
+    .hero-visual img {
+      position: absolute;
+      left: 4%;
+      right: 4%;
+      bottom: 7%;
+      width: 92%;
+      height: auto;
+      opacity: 0.92;
+    }
+
+    .joint-dot {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--orange);
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 6px rgba(212, 107, 8, 0.18);
+    }
+
+    .dot-1 { left: 49%; top: 45%; }
+    .dot-2 { left: 56%; top: 63%; }
+    .dot-3 { left: 64%; top: 78%; }
+    .dot-4 { left: 37%; top: 35%; }
+    .dot-5 { left: 27%; top: 40%; }
+
+    .axis {
+      position: absolute;
+      height: 3px;
+      background: var(--blue);
+      transform-origin: left center;
+      opacity: 0.75;
+    }
+
+    .axis.a { left: 49%; top: 47%; width: 112px; transform: rotate(62deg); }
+    .axis.b { left: 56%; top: 65%; width: 120px; transform: rotate(43deg); }
+    .axis.c { left: 37%; top: 37%; width: 130px; transform: rotate(12deg); }
+
+    .callout {
+      position: absolute;
+      right: 24px;
+      top: 24px;
+      width: 275px;
+      padding: 18px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--line);
+      box-shadow: 0 12px 35px rgba(23, 32, 51, 0.12);
+    }
+
+    .callout strong {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--blue);
+      font-size: 20px;
+    }
+
+    .callout span {
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.42;
+    }
+
+    .split-hero {
+      display: grid;
+      grid-template-columns: 1fr 0.78fr;
+      gap: 38px;
+      align-items: center;
+    }
+
+    .subtitle {
+      max-width: 820px;
+      margin-top: 22px;
+      color: var(--muted);
+      font-size: 25px;
+      line-height: 1.45;
+    }
+
+    .notes {
+      display: none;
+    }
+
+    .notes-panel {
+      position: fixed;
+      left: 22px;
+      right: 22px;
+      bottom: 22px;
+      z-index: 50;
+      display: none;
+      max-height: 36vh;
+      overflow: auto;
+      padding: 20px 24px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.97);
+      box-shadow: var(--shadow);
+      color: var(--ink);
+      font-size: 21px;
+      line-height: 1.6;
+    }
+
+    .notes-panel.visible {
+      display: block;
+    }
+
+    .notes-panel strong {
+      color: var(--blue);
+    }
+
+    .cover-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 34px;
+    }
+
+    .quote {
+      padding: 24px 28px;
+      border-left: 6px solid var(--blue);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: 0 10px 30px rgba(23, 32, 51, 0.07);
+    }
+
+    .quote p {
+      color: var(--ink);
+      font-size: 25px;
+      line-height: 1.45;
+    }
+
+    .small {
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 12px;
+    }
+
+    .timeline-row {
+      display: grid;
+      grid-template-columns: 190px 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .timeline-row .time {
+      padding: 18px;
+      border-radius: 8px;
+      background: #eef4ff;
+      color: var(--blue);
+      font-weight: 800;
+      font-size: 20px;
+    }
+
+    .timeline-row .event {
+      padding: 18px 22px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--ink);
+      font-size: 20px;
+      line-height: 1.4;
+    }
+
+    @media (max-width: 900px) {
+      .slide { padding: 34px 28px 28px; }
+      .two-col,
+      .split-hero,
+      .architecture {
+        grid-template-columns: 1fr;
+      }
+      .flow {
+        grid-template-columns: 1fr;
+      }
+      .flow .step:not(:last-child)::after {
+        display: none;
+      }
+      .three-col {
+        grid-template-columns: 1fr;
+      }
+      h1 { font-size: 44px; }
+      h2 { font-size: 36px; }
+      p,
+      .list li {
+        font-size: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck" aria-label="RideFit AI presentation">
+    <section class="slide active">
+      <header>
+        <div>
+          <p class="kicker">机器学习大作业汇报</p>
+          <h1>RideFit AI</h1>
+          <p class="subtitle">基于计算机视觉与知识约束的自行车骑姿评估系统</p>
+          <div class="cover-meta">
+            <span class="tag">FastAPI + Next.js</span>
+            <span class="tag">OpenCV + MediaPipe Pose</span>
+            <span class="tag">YOLO Pose 车身关键点</span>
+            <span class="tag">Agent + 本地小模型 fallback</span>
+          </div>
+        </div>
+        <span class="tag">2026</span>
+      </header>
+      <div class="main">
+        <div class="split-hero">
+          <div class="quote">
+            <p>把普通用户拍摄的侧面骑行视频，转换为可解释的骑姿指标、风险提示和小步调整建议。</p>
+          </div>
+          <div class="hero-visual">
+            <img src="../frontend/public/assets/cyclist-side-view-silhouette.svg" alt="cyclist side view" />
+            <span class="joint-dot dot-1"></span>
+            <span class="joint-dot dot-2"></span>
+            <span class="joint-dot dot-3"></span>
+            <span class="joint-dot dot-4"></span>
+            <span class="joint-dot dot-5"></span>
+            <span class="axis a"></span>
+            <span class="axis b"></span>
+            <span class="axis c"></span>
+            <div class="callout">
+              <strong>核心问题</strong>
+              <span>不直接“看视频下结论”，而是先提取人体角度和车身结构，再让规则与模型共同判断。</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <footer class="footer"><span>RideFit AI / ML Report</span><div class="progress"><span></span></div><span class="page-no"></span></footer>
+      <aside class="notes">开场先说明项目定位：这是一个面向普通骑行爱好者的骑姿初筛系统，不是医疗诊断，也不是专业 bike fitting 的替代。我们的目标是把视频里的动作，变成稳定的结构化指标，再输出可解释、谨慎、可执行的建议。</aside>
+    </section>
+
+    <section class="slide">
+      <header>
+        <div>
+          <p class="kicker">01 / 选题背景</p>
+          <h2>为什么做骑姿评估</h2>
+        </div>
+        <span class="tag">需求驱动</span>
+      </header>
+      <div class="main two-col">
+        <ul class="list">
+          <li>专业 bike fitting 成本高，普通用户缺少低门槛的初筛工具。</li>
+          <li>骑姿问题往往和坐垫高度、把位距离、把位落差、训练量共同作用。</li>
+          <li>单靠主观感受难以复现，视频能提供可量化的动态姿态线索。</li>
+          <li>系统必须谨慎表达：只给方向性建议，不做医学诊断。</li>
+        </ul>
+        <div class="panel" style="padding: 30px;">
+          <h3>本项目要解决的任务</h3>
+          <p>输入侧面骑行视频或图片，识别人体姿态关键点，计算膝、髋、背、肘等角度，再结合问卷和车身标点，生成骑姿评分、质量判断和调整建议。</p>
+        </div>
+      </div>
+      <footer class="footer"><span>problem definition</span><div class="progress"><span></span></div><span class="page-no"></span></footer>
+      <aside class="notes">这一页强调动机。我们不是为了做一个“看起来像 AI”的工具，而是把 bike fitting 中相对可被 2D 视频观察的部分抽出来：尤其是动态膝角和上半身空间。这样既符合课程里的机器学习和计算机视觉要求，也有实际应用场景。</aside>
+    </section>
+
+    <section class="slide">
+      <header>
+        <div>
+          <p class="kicker">02 / 系统目标</p>
+          <h2>从视频到报告的完整闭环</h2>
+        </div>
+        <span class="tag">端到端流程</span>
+      </header>
+      <div class="main">
+        <div class="flow">
+          <div class="step">
+            <span class="num">1</span>
+            <h3>采集输入</h3>
+            <p>上传侧面骑行视频/图片，填写车型、目标、不适位置和近期改动。</p>
+          </div>
+          <div class="step">
+            <span class="num">2</span>
+            <h3>姿态识别</h3>
+            <p>OpenCV 抽帧，MediaPipe Pose 识别肩、髋、膝、踝、肘、腕。</p>
+          </div>
+          <div class="step">
+            <span class="num">3</span>
+            <h3>特征计算</h3>
+            <p>计算膝角、髋角、背部前倾角、肘角和有效帧质量。</p>
+          </div>
+          <div class="step">
+            <span class="num">4</span>
+            <h3>结构估计</h3>
+            <p>YOLO Pose 辅助识别五通、车轴、坐垫和把位关键点。</p>
+          </div>
+          <div class="step">
+            <span class="num">5</span>
+            <h3>报告生成</h3>
+            <p>大模型 agent、本地小模型和规则 fallback 共同生成建议。</p>
+          </div>
+        </div>
+      </div>
+      <footer class="footer"><span>pipeline</span><div class="progress"><span></span></div><span class="page-no"></span></footer>
+      <aside class="notes">这里讲总体架构。重点是我们把任务拆成两段：第一段是可验证的视觉和几何计算；第二段才是自然语言报告生成。这样 agent 不直接看视频胡乱判断，而是解释结构化数据。</aside>
+    </section>
+
+    <section class="slide">
+      <header>
+        <div>
+          <p class="kicker">03 / 技术架构</p>
+          <h2>前端、后端、模型服务分层实现</h2>
+        </div>
+        <span class="tag">工程实现</span>
+      </header>
+      <div class="main architecture">
+        <div class="layer">
+          <div class="layer-title">Frontend</div>
+          <span class="pill">Next.js + TypeScript</span>
+          <span class="pill">样例视频选择 / 本地上传</span>
+          <span class="pill">角度曲线、关键帧、报告展示</span>
+          <span class="pill">车身关键点半自动标注</span>
+        </div>
+        <div class="layer">
+          <div class="layer-title">Backend API</div>
+          <span class="pill">FastAPI</span>
+          <span class="pill">/api/analyze</span>
+          <span class="pill">/api/report</span>
+          <span class="pill">/api/bike-structure/predict</span>
+          <span class="pill">/api/bike-structure/feedback</span>
+        </div>
+        <div class="layer">
+          <div class="layer-title">Models & Rules</div>
+          <span class="pill">MediaPipe Pose 人体姿态</span>
+          <span class="pill">YOLO11n Pose 车身结构点</span>
+          <span class="pill">知识库 + 规则引擎</span>
+          <span class="pill">本地决策树 ensemble fallback</span>
+        </div>
+      </div>
+      <footer class="footer"><span>architecture</span><div class="progress"><span></span></div><span class="page-no"></span></footer>
+      <aside class="notes">这一页说明系统不是单脚本 demo，而是有前后端和模型服务边界。FastAPI 负责统一接口，前端负责交互和可视化，训练用的 YOLO 环境单独放在 .train-venv，避免污染 MediaPipe 后端环境。</aside>
+    </section>
+
+    <section class="slide">
+      <header>
+        <div>
+          <p class="kicker">04 / 姿态识别</p>
+          <h2>人体关键点如何转成骑姿指标</h2>
+        </div>
+        <span class="tag">OpenCV + MediaPipe</span>
+      </header>
+      <div class="main two-col">
+        <div>
+          <table class="table">
+            <thead>
+              <tr><th>指标</th><th>计算方式</th><th>用途</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>膝关节最大伸展角</td><td>hip-knee-ankle，90 分位</td><td>判断坐垫高度方向</td></tr>
+              <tr><td>髋关节最小角</td><td>shoulder-hip-knee，10 分位</td><td>观察髋部压缩</td></tr>
+              <tr><td>背部平均前倾角</td><td>shoulder-hip 连线相对水平</td><td>解释姿态激进程度</td></tr>
+              <tr><td>肘关节平均角</td><td>shoulder-elbow-wrist</td><td>观察上肢缓冲空间</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="codebox">MAX_SAMPLED_FRAMES = 90
+MIN_VISIBILITY = 0.35
+
+有效帧要求：
+1. 关键点可见度达标
+2. 角度落在合理人体范围
+3. 视频覆盖足够踩踏相位
+
+质量等级：
+excellent / usable / weak / failed / single_image</div>
+      </div>
+      <footer class="footer"><span>pose analysis</span><div class="progress"><span></span></div><span class="page-no"></span></footer>
+      <aside class="notes">讲算法时要说清楚：我们不是每一帧都拿来用，而是抽样最多 90 帧，并过滤可见度低或角度不合理的帧。膝角用 90 分位，是为了近似踩踏最低点附近的最大伸展，而不是被单个异常帧主导。</aside>
+    </section>
+
+    <section class="slide">
+      <header>
+        <div>
+          <p class="kicker">05 / 骑姿规则</p>
+          <h2>可解释的 bike fitting 知识约束</h2>
+        </div>
+        <span class="tag">知识库</span>
+      </header>
+      <div class="main two-col">
+        <ul class="list">
+          <li>使用 `docs/bike-fitting-knowledge.md` 约束 agent 的判断边界。</li>
+          <li>膝关节内角 140-155 度作为一阶参考区间。</li>
+          <li>低于 140 度：坐垫可能偏低；高于 155 度：坐垫可能偏高。</li>
+          <li>质量差或有效帧少时，优先建议重拍，不输出强 fitting 结论。</li>
+        </ul>
+        <div class="panel" style="padding: 30px;">
+          <h3>报告表达约束</h3>
+          <p>建议必须使用“可能提示”“方向性参考”“小幅调整后复拍”等谨慎表达；禁止说“确诊”“一定是”“保证解决”。</p>
+          <div style="height: 18px;"></div>
+          <p>调整原则：一次只调整一个变量，坐垫高度每次 3-5 mm，并用同一机位复拍验证。</p>
+        </div>
+      </div>
+      <footer class="footer"><span>domain rules</span><div class="progress"><span></span></div><span class="page-no"></span></footer>
+      <aside class="notes">这一页要突出“知识库不是装饰”。它规定了哪些结论可以说，哪些不能说，也规定了建议强度。尤其在医疗和运动伤病相关场景中，模型输出要保守。</aside>
+    </section>
+
+    <section class="slide">
+      <header>
+        <div>
+          <p class="kicker">06 / 车身结构</p>
+          <h2>YOLO Pose 识别自行车关键点</h2>
+        </div>
+        <span class="tag">自训练模型</span>
+      </header>
+      <div class="main two-col">
+        <div>
+          <div class="three-col">
+            <div class="metric"><strong>160</strong><span>源数据图片与标签数量</span></div>
+            <div class="metric"><strong>6</strong><span>车身关键点：五通、前后轴、坐垫、把位</span></div>
+            <div class="metric"><strong>128/16/16</strong><span>train / valid / test 切分</span></div>
+          </div>
+          <div style="height: 18px;"></div>
+          <table class="table">
+            <thead><tr><th>测试指标</th><th>结果</th></tr></thead>
+            <tbody>
+              <tr><td>box mAP50</td><td>0.986</td></tr>
+              <tr><td>pose mAP50</td><td>0.883</td></tr>
+              <tr><td>pose mAP50-95</td><td>0.445</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="list">
+          <li>训练环境独立在 `.train-venv`，避免影响主后端依赖。</li>
+          <li>使用 YOLO11n-pose，CPU 训练，图像尺寸 512。</li>
+          <li>当前适合作为自动预标注和几何估计入口。</li>
+          <li>遮挡、远景和把位接触点仍需要人工校正。</li>
+        </ul>
+      </div>
+      <footer class="footer"><span>bike structure model</span><div class="progress"><span></span></div><span class="page-no"></span></footer>
+      <aside class="notes">这里讲我们不仅识别人，还尝试识别车。因为 bike fitting 不只看人体角度，也要看坐垫和车把相对位置。车身模型目前不是最终测量器，更像自动预标注工具，能减少人工标点成本。</aside>
+    </section>
+
+    <section class="slide">
+      <header>
+        <div>
+          <p class="kicker">07 / 报告生成</p>
+          <h2>大模型、知识库、本地 fallback 的组合</h2>
+        </div>
+        <span class="tag">Agent pipeline</span>
+      </header>
+      <div class="main">
+        <div class="flow">
+          <div class="step">
+            <span class="num">A</span>
+            <h3>结构化输入</h3>
+            <p>姿态指标、质量指标、问卷上下文、车身估算和规则草稿。</p>
+          </div>
+          <div class="step">
+            <span class="num">B</span>
+            <h3>知识库提示</h3>
+            <p>完整 bike fitting 知识库注入 prompt，约束输出边界。</p>
+          </div>
+          <div class="step">
+            <span class="num">C</span>
+            <h3>大模型 agent</h3>
+            <p>调用 Responses API，要求只返回可解析 JSON 报告。</p>
+          </div>
+          <div class="step">
+            <span class="num">D</span>
+            <h3>本地小模型</h3>
+            <p>上游失败时输出结构化决策标签。</p>
+          </div>
+          <div class="step">
+            <span class="num">E</span>
+            <h3>规则 fallback</h3>
+            <p>模型不可用时仍能生成保守报告。</p>
+          </div>
+        </div>
+      </div>
+      <footer class="footer"><span>agent report</span><div class="progress"><span></span></div><span class="page-no"></span></footer>
+      <aside class="notes">这一页解释为什么要有 fallback。实际应用里外部 API 可能失败或超时，报告功能不能完全依赖云端模型。所以系统先尝试大模型，如果失败就切换本地决策树，再不行就回到规则报告。</aside>
+    </section>
+
+    <section class="slide">
+      <header>
+        <div>
+          <p class="kicker">08 / 本地小模型</p>
+          <h2>小模型负责“判断”，模板负责“表达”</h2>
+        </div>
+        <span class="tag">Decision Tree Ensemble</span>
+      </header>
+      <div class="main two-col">
+        <div>
+          <table class="table">
+            <thead><tr><th>预测标签</th><th>含义</th></tr></thead>
+            <tbody>
+              <tr><td>need_retake</td><td>是否先重拍</td></tr>
+              <tr><td>saddle_action</td><td>raise / lower / keep / unknown</td></tr>
+              <tr><td>cockpit_action</td><td>shorten_reach / reduce_drop / monitor / unknown</td></tr>
+              <tr><td>priority</td><td>quality / saddle / cockpit / symptom / general</td></tr>
+              <tr><td>severity</td><td>info / warning / danger</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="panel" style="padding: 28px;">
+          <h3>为什么不用小模型直接写报告</h3>
+          <p>本地模型训练数据规模有限，不适合自由生成医学或 fitting 文案。它只做结构化分类决策，最终中文报告由安全模板和规则生成。</p>
+          <div style="height: 20px;"></div>
+          <div class="three-col">
+            <div class="metric"><strong>38</strong><span>输入特征</span></div>
+            <div class="metric"><strong>5</strong><span>输出标签</span></div>
+            <div class="metric"><strong>JSON</strong><span>可本地加载，无服务依赖</span></div>
+          </div>
+        </div>
+      </div>
+      <footer class="footer"><span>local fallback model</span><div class="progress"><span></span></div><span class="page-no"></span></footer>
+      <aside class="notes">这里回应老师可能会问的小模型问题。本地模型不是替代大模型的聊天模型，它是小而明确的分类器。这样做的好处是快、稳定、可控，坏处是表达能力有限，所以我们让模板负责自然语言。</aside>
+    </section>
+
+    <section class="slide">
+      <header>
+        <div>
+          <p class="kicker">09 / 实验结果</p>
+          <h2>本地模型与系统功能验证</h2>
+        </div>
+        <span class="tag">Evaluation</span>
+      </header>
+      <div class="main">
+        <div class="three-col">
+          <div class="metric"><strong>1.000</strong><span>need_retake 验证准确率</span></div>
+          <div class="metric"><strong>0.921</strong><span>saddle_action 当前模型文件验证准确率</span></div>
+          <div class="metric"><strong>~3-7ms</strong><span>/api/report 本地 fallback 典型延迟</span></div>
+        </div>
+        <div style="height: 22px;"></div>
+        <table class="table">
+          <thead>
+            <tr><th>模块</th><th>验证方式</th><th>结果</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>后端导入</td><td>从 `app.main` 导入 FastAPI app</td><td><span class="badge green">通过</span></td></tr>
+            <tr><td>样例视频</td><td>`pexels-man-road-side-4957761.mp4`</td><td>score 94，quality excellent，87/90 有效帧</td></tr>
+            <tr><td>车身结构预测</td><td>`/api/bike-structure/predict` 样例图片</td><td><span class="badge green">200 OK</span></td></tr>
+            <tr><td>前端</td><td>`npm run build` 和 `npm run lint`</td><td><span class="badge green">通过</span></td></tr>
+            <tr><td>小程序</td><td>JSON/JS 静态检查</td><td><span class="badge green">通过</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <footer class="footer"><span>validation</span><div class="progress"><span></span></div><span class="page-no"></span></footer>
+      <aside class="notes">这一页不要过度夸大准确率。说明本地模型的验证集来自规则生成案例，所以它验证的是 fallback 是否学会了规则边界，不等于真实世界临床准确率。真正的系统验证还包括端到端接口、前端构建、样例视频分析和车身关键点预测。</aside>
+    </section>
+
+    <section class="slide">
+      <header>
+        <div>
+          <p class="kicker">10 / 用户体验</p>
+          <h2>让非专业用户也能完成一次分析</h2>
+        </div>
+        <span class="tag">Web + 小程序</span>
+      </header>
+      <div class="main two-col">
+        <ul class="list">
+          <li>首页直接进入分析流程，不做复杂登录或配置。</li>
+          <li>支持样例视频、一键分析和本地视频上传。</li>
+          <li>展示关键帧、质量等级、角度指标、角度序列和建议。</li>
+          <li>车身关键点支持自动预测和人工修正，避免完全依赖模型。</li>
+          <li>小程序端保留轻量入口，方便移动端演示和后续扩展。</li>
+        </ul>
+        <div class="timeline">
+          <div class="timeline-row"><div class="time">Step 1</div><div class="event">选择样例或上传侧面视频</div></div>
+          <div class="timeline-row"><div class="time">Step 2</div><div class="event">填写目标和不适位置</div></div>
+          <div class="timeline-row"><div class="time">Step 3</div><div class="event">查看姿态评分和质量提示</div></div>
+          <div class="timeline-row"><div class="time">Step 4</div><div class="event">补齐车身关键点并生成报告</div></div>
+          <div class="timeline-row"><div class="time">Step 5</div><div class="event">按 3-5 mm 小步调整后复拍验证</div></div>
+        </div>
+      </div>
+      <footer class="footer"><span>product flow</span><div class="progress"><span></span></div><span class="page-no"></span></footer>
+      <aside class="notes">这一页讲用户流程。系统设计上尽量避免让用户理解模型细节，而是把复杂度藏在后端。用户只需要上传视频、填写上下文、查看报告，再按照建议小步调整。</aside>
+    </section>
+
+    <section class="slide">
+      <header>
+        <div>
+          <p class="kicker">11 / 关键难点</p>
+          <h2>从“能识别”到“能负责地建议”</h2>
+        </div>
+        <span class="tag">Challenges</span>
+      </header>
+      <div class="main three-col">
+        <div class="card">
+          <h3>视频质量不稳定</h3>
+          <p>普通用户拍摄可能有遮挡、非侧面、远景、光线不足和踩踏相位不完整。系统需要先判断质量，再决定建议强度。</p>
+        </div>
+        <div class="card">
+          <h3>2D 视角能力有限</h3>
+          <p>侧面视频无法可靠判断膝盖内外摆、锁片旋转、足弓支撑、左右不对称等问题，报告必须明确限制。</p>
+        </div>
+        <div class="card">
+          <h3>生成式模型要被约束</h3>
+          <p>大模型擅长表达，但容易把方向性线索说成确定结论。因此用知识库、JSON schema 和 fallback 控制输出。</p>
+        </div>
+      </div>
+      <footer class="footer"><span>challenges</span><div class="progress"><span></span></div><span class="page-no"></span></footer>
+      <aside class="notes">这一页是答辩时很重要的反思。我们承认限制，但同时说明我们如何处理限制：质量门控、谨慎语言、结构化输入、人工校正和 fallback。</aside>
+    </section>
+
+    <section class="slide">
+      <header>
+        <div>
+          <p class="kicker">12 / 后续改进</p>
+          <h2>从课程原型走向更可靠系统</h2>
+        </div>
+        <span class="tag">Roadmap</span>
+      </header>
+      <div class="main">
+        <table class="table">
+          <thead>
+            <tr><th>方向</th><th>改进内容</th><th>价值</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>数据集</td><td>扩充真实用户视频、不同车种和不同机位样本</td><td>提升泛化能力</td></tr>
+            <tr><td>姿态模型</td><td>对骑行场景训练专用人体 pose 模型</td><td>降低遮挡和远景误检</td></tr>
+            <tr><td>车身模型</td><td>增加人工反馈闭环，持续修正关键点标注</td><td>提升几何估计稳定性</td></tr>
+            <tr><td>评估体系</td><td>建立真实 fitter 标注或专家评分对照集</td><td>从规则验证走向真实评估</td></tr>
+            <tr><td>部署</td><td>前后端分离部署，模型服务独立扩展</td><td>支持更多用户与设备</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <footer class="footer"><span>future work</span><div class="progress"><span></span></div><span class="page-no"></span></footer>
+      <aside class="notes">后续改进不要只说“提高准确率”。具体可以讲数据、模型、评估和部署。尤其是真实专家标注集，这是从课程原型走向可靠系统的关键。</aside>
+    </section>
+
+    <section class="slide">
+      <header>
+        <div>
+          <p class="kicker">13 / 总结</p>
+          <h2>项目完成度与核心贡献</h2>
+        </div>
+        <span class="tag">Conclusion</span>
+      </header>
+      <div class="main two-col">
+        <ul class="list">
+          <li>实现了从视频上传、姿态识别、角度计算到报告生成的完整流程。</li>
+          <li>将 bike fitting 领域知识整理成知识库，并用于约束 agent 输出。</li>
+          <li>训练并接入 YOLO Pose 车身关键点模型，支持半自动车身标点。</li>
+          <li>实现本地小模型 fallback，使上游大模型失败时系统仍可工作。</li>
+          <li>完成前端构建、后端接口、样例视频、车身预测和小程序静态验证。</li>
+        </ul>
+        <div class="panel" style="padding: 32px;">
+          <h3>一句话总结</h3>
+          <p>RideFit AI 的重点不是让模型“神奇地下结论”，而是把可观测的骑姿信号、领域规则和安全表达组合成一个可运行、可解释、可扩展的机器学习应用。</p>
+        </div>
+      </div>
+      <footer class="footer"><span>summary</span><div class="progress"><span></span></div><span class="page-no"></span></footer>
+      <aside class="notes">最后收束到项目贡献。可以强调这份作业覆盖了计算机视觉、传统规则、小模型、生成式 agent 和前后端工程，不只是单点模型训练。</aside>
+    </section>
+  </main>
+
+  <div class="notes-panel" id="notesPanel"></div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const notesPanel = document.getElementById("notesPanel");
+    let index = 0;
+
+    function showSlide(nextIndex) {
+      index = Math.max(0, Math.min(slides.length - 1, nextIndex));
+      slides.forEach((slide, i) => {
+        slide.classList.toggle("active", i === index);
+        const page = slide.querySelector(".page-no");
+        const progress = slide.querySelector(".progress span");
+        if (page) page.textContent = `${i + 1} / ${slides.length}`;
+        if (progress) progress.style.width = `${((i + 1) / slides.length) * 100}%`;
+      });
+      updateNotes();
+      window.location.hash = String(index + 1);
+    }
+
+    function updateNotes() {
+      const note = slides[index].querySelector(".notes");
+      notesPanel.innerHTML = `<strong>讲稿提示：</strong> ${note ? note.innerHTML : ""}`;
+    }
+
+    function toggleNotes() {
+      notesPanel.classList.toggle("visible");
+      updateNotes();
+    }
+
+    function go(delta) {
+      showSlide(index + delta);
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
+        event.preventDefault();
+        go(1);
+      }
+      if (event.key === "ArrowLeft" || event.key === "PageUp") {
+        event.preventDefault();
+        go(-1);
+      }
+      if (event.key === "Home") showSlide(0);
+      if (event.key === "End") showSlide(slides.length - 1);
+      if (event.key.toLowerCase() === "n") toggleNotes();
+      if (event.key.toLowerCase() === "f") {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
+      }
+    });
+
+    const fromHash = Number(window.location.hash.replace("#", ""));
+    showSlide(Number.isFinite(fromHash) && fromHash > 0 ? fromHash - 1 : 0);
+  </script>
+</body>
+</html>

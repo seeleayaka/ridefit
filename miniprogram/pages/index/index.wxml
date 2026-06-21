@@ -1,0 +1,159 @@
+<view class="page">
+  <view class="hero">
+    <view class="logo" aria-hidden="true"></view>
+    <view class="hero-copy">
+      <text class="eyebrow">RideFit AI</text>
+      <text class="title">骑姿分析</text>
+      <text class="subtitle">样例视频姿态识别、问卷上下文和 fitting 报告。</text>
+    </view>
+  </view>
+
+  <view class="status-card {{apiStatus}}">
+    <view>
+      <text class="status-label">{{apiStatusLabel}}</text>
+      <text class="status-detail">{{apiStatusDetail}}</text>
+    </view>
+    <button class="ghost-button" bindtap="checkApi">重试</button>
+  </view>
+
+  <view class="card">
+    <view class="card-head">
+      <text class="card-title">后端地址</text>
+      <text class="card-note">真机必须使用 HTTPS 域名</text>
+    </view>
+    <input class="text-input" value="{{apiBaseInput}}" placeholder="https://your-api.example.com" bindinput="onApiBaseInput" />
+    <view class="button-row">
+      <button class="secondary-button" bindtap="saveApiBase">保存地址</button>
+      <button class="secondary-button" bindtap="resetApiBase">重置</button>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-head">
+      <text class="card-title">骑行问卷</text>
+      <text class="card-note">用于解释同一组角度在不同目标下的含义</text>
+    </view>
+
+    <view class="field">
+      <text class="field-label">车型</text>
+      <picker mode="selector" range="{{bikeTypes}}" value="{{bikeTypeIndex}}" bindchange="onBikeTypeChange">
+        <view class="picker-value">{{context.bike_type}}</view>
+      </picker>
+    </view>
+
+    <view class="field">
+      <text class="field-label">骑行目标</text>
+      <picker mode="selector" range="{{goals}}" value="{{goalIndex}}" bindchange="onGoalChange">
+        <view class="picker-value">{{context.goal}}</view>
+      </picker>
+    </view>
+
+    <view class="field">
+      <text class="field-label">骑行频率</text>
+      <input class="text-input" value="{{context.ride_frequency}}" placeholder="每周 2-3 次，每次 1-2 小时" bindinput="onRideFrequencyInput" />
+    </view>
+
+    <view class="field">
+      <text class="field-label">不适位置</text>
+      <view class="chip-grid">
+        <button
+          wx:for="{{discomfortOptions}}"
+          wx:key="*this"
+          class="chip {{discomfortMap[item] ? 'active' : ''}}"
+          data-value="{{item}}"
+          bindtap="toggleDiscomfort"
+        >
+          {{item}}
+        </button>
+      </view>
+    </view>
+
+    <view class="field">
+      <text class="field-label">近期改动</text>
+      <input class="text-input" value="{{context.recent_changes}}" placeholder="例如：换过坐垫、把立、锁片" bindinput="onRecentChangesInput" />
+    </view>
+
+    <view class="field">
+      <text class="field-label">补充说明</text>
+      <textarea class="textarea" value="{{context.notes}}" placeholder="描述你最想解决的问题" bindinput="onNotesInput"></textarea>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-head">
+      <text class="card-title">样例视频</text>
+      <text class="card-note">第一版先支持样例分析，适合真机演示</text>
+    </view>
+    <picker mode="selector" range="{{sampleLabels}}" value="{{selectedSampleIndex}}" bindchange="onSampleChange" disabled="{{samples.length === 0}}">
+      <view class="picker-value">{{selectedSampleLabel || '暂无样例'}}</view>
+    </picker>
+    <view wx:if="{{selectedSample}}" class="sample-note">
+      <text>{{selectedSample.notes}}</text>
+      <text>{{selectedSample.size_mb}} MB</text>
+    </view>
+    <button class="primary-button" loading="{{isAnalyzing}}" disabled="{{isAnalyzing || !selectedSample}}" bindtap="analyzeSample">
+      {{isAnalyzing ? '分析中...' : '分析样例'}}
+    </button>
+  </view>
+
+  <view wx:if="{{error}}" class="error-card">
+    <text>{{error}}</text>
+  </view>
+
+  <view wx:if="{{result}}" class="result-stack">
+    <view class="score-card">
+      <view>
+        <text class="score-label">本次评分</text>
+        <text class="score-value">{{result.score}}</text>
+      </view>
+      <view class="score-meta">
+        <text>{{result.quality_label}}</text>
+        <text>有效帧 {{result.frames_analyzed}} / {{result.sampled_frames}}</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-head">
+        <text class="card-title">姿态指标</text>
+        <text class="card-note">{{result.filename}}</text>
+      </view>
+      <view class="metric-list">
+        <view wx:for="{{result.metrics}}" wx:key="name" class="metric-item {{item.status}}">
+          <view>
+            <text class="metric-name">{{item.name}}</text>
+            <text class="metric-ref">{{item.reference}}</text>
+          </view>
+          <text class="metric-value">{{item.displayValue}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-head">
+        <text class="card-title">建议</text>
+        <text class="card-note">只作为运动姿态参考</text>
+      </view>
+      <view wx:for="{{result.recommendations}}" wx:key="title" class="recommendation {{item.severity}}">
+        <text class="recommendation-title">{{item.title}}</text>
+        <text class="recommendation-body">{{item.detail}}</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-head">
+        <text class="card-title">综合报告</text>
+        <text class="card-note">{{report ? report.title : '分析后可生成报告'}}</text>
+      </view>
+      <button class="secondary-button" loading="{{isReporting}}" disabled="{{isReporting || !result}}" bindtap="generateReport">
+        {{isReporting ? '生成中...' : '生成综合报告'}}
+      </button>
+      <view wx:if="{{report}}" class="report">
+        <text class="report-summary">{{report.executive_summary}}</text>
+        <view wx:for="{{report.sections}}" wx:key="title" class="report-section">
+          <text class="report-section-title">{{item.title}}</text>
+          <text class="report-section-body">{{item.body}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>
